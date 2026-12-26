@@ -13,7 +13,6 @@ Urges get caught and turned into study reps.
 | Android app + core modules | `android/` | `./gradlew build` (needs `local.properties` with `sdk.dir`) |
 | Backend API | `backend/` | `npm test` |
 | Chrome extension | `extension/` | `npm test` |
-| Travel finder (separate project) | [`travel/`](travel/README.md) | `npm test` |
 
 ## Release docs
 
