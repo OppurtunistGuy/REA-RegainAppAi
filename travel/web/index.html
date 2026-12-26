@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Travel finder</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#0b6b50">
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.js"></script>
 </head>
@@ -11,7 +14,7 @@
 <p id="demo" class="demo" hidden>Demo mode. Every price and seat here is invented. Run <code>npm start</code> and add your keys for real ones.</p>
 <header>
   <h1>Travel finder</h1>
-  <button type="button" id="open-keys" class="quiet">Keys</button>
+  <button type="button" id="open-keys" class="quiet" hidden>Keys</button>
   <button type="button" id="open-list" class="quiet">Shortlist <span id="count">0</span></button>
 </header>
 <main>

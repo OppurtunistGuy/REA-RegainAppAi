@@ -6,10 +6,14 @@ import { search } from './search.js';
 import { railkit } from './providers/railkit.js';
 import { serpapi } from './providers/serpapi.js';
 import { checkKey, looksLikeKey, saveKeys } from './keys.js';
+import { login, page, MIN_PASSWORD } from './login.js';
+import { fromEnv } from './config.js';
 import { cached } from './cache.js';
 import { daysBetween, isDate, todayInIndia } from './dates.js';
 
-const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
+  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'] };
+const OPEN = new Set(['/style.css', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png']); // needed by the sign-in page
 const HEADERS = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy': "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://www.google.com",
@@ -49,13 +53,21 @@ function fromOwnPage(req) {
   return LOCAL.has(req.socket.remoteAddress) && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)
     && req.headers.origin === `http://${host}` && req.headers['content-type'] === 'application/json';
 }
-async function readJson(req) {
+async function readText(req) {
   let text = '';
   for await (const part of req) { text += part; need(text.length < 2000, 'Too much data.'); }
+  return text;
+}
+async function readJson(req) {
+  const text = await readText(req);
   try { return JSON.parse(text) ?? {}; } catch { throw new BadRequest('That request could not be read.'); }
 }
 
-export function app({ rail = null, air = null, demo = false, check = checkKey, save = saveKeys, ...limits } = {}) {
+/**
+ * The request handler. `hosted` means it is on the internet: it then refuses to work without a
+ * password, and keys come only from the host's settings.
+ */
+export function handler({ rail = null, air = null, demo = false, hosted = false, password = null, check = checkKey, save = saveKeys, ...limits } = {}) {
   // Seats and fares move, so keep them only briefly. This also protects API quotas on repeat searches.
   const wrap = {
     rail: (p) => p && { trains: cached(p.trains, 60 * MINUTE), seats: cached(p.seats, 5 * MINUTE) },
@@ -63,6 +75,9 @@ export function app({ rail = null, air = null, demo = false, check = checkKey, s
   };
   let railC = wrap.rail(rail);
   let airC = wrap.air(air);
+
+  const locked = hosted && (password?.length ?? 0) < MIN_PASSWORD;
+  const gate = password && !locked ? login(password, { secure: hosted }) : null;
 
   async function setKeys(req) {
     need(!demo, 'Demo mode does not use keys. Stop it, run npm start, then add them.');
@@ -81,7 +96,7 @@ export function app({ rail = null, air = null, demo = false, check = checkKey, s
 
   const api = {
     '/api/places': (p) => suggest(p.get('q') ?? ''),
-    '/api/status': () => ({ demo, train: Boolean(railC), flight: Boolean(airC), today: todayInIndia() }),
+    '/api/status': () => ({ demo, train: Boolean(railC), flight: Boolean(airC), hosted, today: todayInIndia() }),
     '/api/search': (p) => search(readSearch(p), { rail: railC, air: airC, ...limits }),
     '/api/flight-prices': (p) => {
       need(airC, 'Flight prices need a SERPAPI_KEY.');
@@ -92,21 +107,36 @@ export function app({ rail = null, air = null, demo = false, check = checkKey, s
     },
   };
 
-  return createServer(async (req, res) => {
-    const send = (status, body, type = 'application/json') => {
-      res.writeHead(status, { ...HEADERS, 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' });
+  return async (req, res) => {
+    const send = (status, body, type = 'application/json', extra = {}) => {
+      res.writeHead(status, { ...HEADERS, ...extra, 'Content-Type': type.startsWith('image/') ? type : `${type}; charset=utf-8`, 'Cache-Control': 'no-store' });
       res.end(type === 'application/json' ? JSON.stringify(body) : body);
     };
     try {
       const url = new URL(req.url, 'http://localhost');
+      const isApi = url.pathname.startsWith('/api');
+      if (locked && !OPEN.has(url.pathname)) {
+        const message = `Not set up yet. In your hosting settings, add APP_PASSWORD with at least ${MIN_PASSWORD} characters, then redeploy.`;
+        return isApi ? send(503, { error: message }) : send(503, page(message, false), 'text/html');
+      }
+      if (gate && !OPEN.has(url.pathname)) {
+        if (url.pathname === '/login' && req.method === 'POST') {
+          const given = new URLSearchParams(await readText(req)).get('password') ?? '';
+          const address = (hosted && req.headers['x-real-ip']) || req.socket?.remoteAddress || 'unknown';
+          const outcome = gate.attempt(given, address);
+          if (outcome === 'ok') return send(303, '', 'text/html', { Location: '/', 'Set-Cookie': gate.cookie() });
+          return outcome === 'wait' ? send(429, page('Too many tries. Wait 15 minutes.'), 'text/html') : send(401, page('That password is not right.'), 'text/html');
+        }
+        if (!gate.signedIn(req)) return isApi ? send(401, { error: 'You are signed out. Reload the page to sign in.' }) : send(200, page(), 'text/html');
+      }
       if (req.method === 'POST' && url.pathname === '/api/keys') {
-        if (!fromOwnPage(req)) return send(403, { error: 'Keys can only be added on the computer running the app, at http://localhost.' });
+        if (hosted || !fromOwnPage(req)) return send(403, { error: 'Keys can only be added on the computer running the app, at http://localhost.' });
         return send(200, await setKeys(req));
       }
       if (req.method !== 'GET') return send(405, { error: 'Method not allowed' });
       if (Object.hasOwn(FILES, url.pathname)) {
         const [file, type] = FILES[url.pathname];
-        return send(200, await readFile(new URL(`../public/${file}`, import.meta.url)), type);
+        return send(200, await readFile(new URL(`../web/${file}`, import.meta.url)), type);
       }
       if (Object.hasOwn(api, url.pathname)) return send(200, await api[url.pathname](url.searchParams));
       return send(404, { error: 'Not found' });
@@ -115,20 +145,18 @@ export function app({ rail = null, air = null, demo = false, check = checkKey, s
       console.error(e);
       return send(502, { error: 'Something went wrong while searching. Try again in a minute.' });
     }
-  });
+  };
 }
+
+export const app = (options) => createServer(handler(options));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const demo = process.argv.includes('--demo');
-  const { RAILKIT_API_KEY, SERPAPI_KEY, RAIL_SEARCH_CALLS, RAIL_SEAT_CALLS, HOST = '127.0.0.1', PORT = 4000 } = process.env;
-  const providers = demo ? (await import('./demo.js')).demoProviders()
-    : { rail: RAILKIT_API_KEY ? railkit(RAILKIT_API_KEY) : null, air: SERPAPI_KEY ? serpapi(SERPAPI_KEY) : null };
-  const limits = {};
-  if (Number(RAIL_SEARCH_CALLS) > 0) limits.searchCalls = Number(RAIL_SEARCH_CALLS);
-  if (Number(RAIL_SEAT_CALLS) > 0) limits.seatCalls = Number(RAIL_SEAT_CALLS);
-  app({ ...providers, demo, ...limits }).listen(PORT, HOST, () => {
+  const { HOST = '127.0.0.1', PORT = 4000 } = process.env;
+  const options = await fromEnv(process.env, { demo });
+  app(options).listen(PORT, HOST, () => {
     console.log(`Travel finder on http://${HOST}:${PORT}${demo ? ' (demo: invented prices)' : ''}`);
-    if (!demo && !RAILKIT_API_KEY) console.log('  Train seats: off (add a key with the Keys button)');
-    if (!demo && !SERPAPI_KEY) console.log('  Flight prices: off (add a key with the Keys button)');
+    if (!options.rail) console.log('  Train seats: off (add a key with the Keys button)');
+    if (!options.air) console.log('  Flight prices: off (add a key with the Keys button)');
   });
 }

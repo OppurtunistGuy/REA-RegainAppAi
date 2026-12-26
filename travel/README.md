@@ -10,7 +10,16 @@ npm start             # http://127.0.0.1:4000, then press Keys to add yours
 npm test
 ```
 
-Needs Node 22.13 or later.
+Needs Node 22 (22.13 or later).
+
+## Put it online (works from a phone)
+
+1. On [vercel.com/new](https://vercel.com/new), import this repository and set **Root Directory** to `travel`.
+2. Add three environment variables, marked sensitive: `APP_PASSWORD` (12 characters or more), `RAILKIT_API_KEY` and `SERPAPI_KEY`.
+3. Deploy, open the link, sign in, and use the browser's **Add to Home screen**.
+
+Online, the app does nothing until `APP_PASSWORD` is set. Changing the password signs every device out. After changing
+any variable, redeploy.
 
 ## What it does
 
@@ -44,7 +53,8 @@ running the app, and the page can never read them back.
 - Direct trains, buses and one-way trips only. Flights may have stops.
 - Seats and prices can change between the check and payment.
 - Booking sites do not document their search links, so a link can break. They are all in `src/links.js`.
-- The server listens on this computer only and has no login. Add one before exposing it, or strangers can spend your API quota.
+- `npm start` listens on this computer only. Set `APP_PASSWORD` before sharing it on a network, or others can spend your API quota.
+- Wrong-password limits are counted per server instance, so choose a long password.
 
 ## Bundled data
 

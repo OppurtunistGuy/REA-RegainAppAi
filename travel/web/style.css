@@ -70,3 +70,4 @@ dialog .trip { margin-top: 12px; margin-bottom: 0; } dialog td { padding: 8px 6p
   .more .primary { width: 100%; } .top { gap: 4px 10px; } .acts button { margin-left: 0; } .tag { font-size: .8rem; }
   .combo ul { min-width: 0; } dialog td input { width: 84px; } dialog .trip { padding: 12px; } dialog td .book { padding: 9px 12px; }
 }
+.login { max-width: 380px; padding-top: 18vh; } .login form { display: grid; gap: 14px; margin-top: 16px; }

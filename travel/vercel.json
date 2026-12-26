@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": "static",
+  "regions": ["bom1"],
+  "functions": {
+    "api/index.js": { "maxDuration": 120, "includeFiles": "{data,web,src,node_modules/railkit}/**" }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+}

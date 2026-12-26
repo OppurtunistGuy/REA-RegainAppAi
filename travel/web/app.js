@@ -239,6 +239,7 @@ $('keys-form').addEventListener('submit', async (e) => {
 draw();
 get('/api/status').then((s) => {
   showSaved(s);
+  $('open-keys').hidden = s.hosted;
   $('demo').hidden = !s.demo;
   const plus = (n) => new Date(Date.parse(s.today) + n * 86400000).toISOString().slice(0, 10);
   $('date').min = s.today; $('date').max = plus(330); $('date').value ||= plus(7);
