@@ -8,9 +8,10 @@
 <script type="module" src="/app.js"></script>
 </head>
 <body>
-<p id="demo" class="demo" hidden>Demo mode. Every price and seat here is invented. Set your API keys and run <code>npm start</code> for real ones.</p>
+<p id="demo" class="demo" hidden>Demo mode. Every price and seat here is invented. Run <code>npm start</code> and add your keys for real ones.</p>
 <header>
   <h1>Travel finder</h1>
+  <button type="button" id="open-keys" class="quiet">Keys</button>
   <button type="button" id="open-list" class="quiet">Shortlist <span id="count">0</span></button>
 </header>
 <main>
@@ -40,6 +41,17 @@
 <dialog id="shortlist" aria-labelledby="sl-title">
   <div class="dialog-head"><h2 id="sl-title">Shortlist</h2><button type="button" id="close-list" class="quiet">Close</button></div>
   <div id="shortlist-body"></div>
+</dialog>
+<dialog id="keys" aria-labelledby="keys-title">
+  <div class="dialog-head"><h2 id="keys-title">API keys</h2><button type="button" id="close-keys" class="quiet">Close</button></div>
+  <p class="soft">Saved only on this computer, in <code>travel/.env</code>. Leave a box empty to keep what is already saved.</p>
+  <form id="keys-form" autocomplete="off">
+    <div class="field"><label for="key-rail">RailKit: train seats and fares <span id="has-rail"></span></label><input id="key-rail" type="password" autocomplete="off" spellcheck="false"><span id="said-rail" class="soft" role="status"></span></div>
+    <div class="field"><label for="key-air">SerpApi: flight prices <span id="has-air"></span></label><input id="key-air" type="password" autocomplete="off" spellcheck="false"><span id="said-air" class="soft" role="status"></span></div>
+    <label class="check"><input type="checkbox" id="show-keys"> Show keys</label>
+    <p id="keys-error" class="error" role="alert"></p>
+    <button type="submit" class="primary">Check and save</button>
+  </form>
 </dialog>
 </body>
 </html>

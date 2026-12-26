@@ -89,7 +89,7 @@ async function trains(q, rail, cfg, notes) {
     return offline();
   }
   if (!rail) {
-    notes.push({ level: 'setup', text: 'Train seats are not being checked. Add RAILKIT_API_KEY to see confirmed tickets and real fares. Trains below come from a 2016 timetable with estimated fares.' });
+    notes.push({ level: 'setup', text: 'Train seats are not being checked. Add a RailKit key (Keys button) to see confirmed tickets and real fares. Trains below come from a 2016 timetable with estimated fares.' });
     return offline();
   }
 
@@ -169,7 +169,7 @@ async function flights(q, air, notes) {
       notes.push({ level: 'warn', text: `Live flight prices are unavailable (${e.message}).` });
     }
   } else {
-    notes.push({ level: 'setup', text: 'Flight prices are not being checked. Add SERPAPI_KEY to see live fares and compare booking sites.' });
+    notes.push({ level: 'setup', text: 'Flight prices are not being checked. Add a SerpApi key (Keys button) to see live fares and compare booking sites.' });
   }
   const [a] = froms; const [b] = tos;
   return { typical: null, options: [finish({

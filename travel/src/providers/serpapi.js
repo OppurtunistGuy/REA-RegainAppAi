@@ -49,3 +49,10 @@ export function serpapi(key, get = httpGet) {
     offers: async (token, from, to, date, pax) => parseOffers(await ask({ ...base(from, to, date, pax), booking_token: token })),
   };
 }
+
+/** Throws if SerpApi does not accept the key. Does not use up a search. */
+export async function accountCheck(key) {
+  const res = await fetch(`https://serpapi.com/account.json?${new URLSearchParams({ api_key: key })}`, { signal: AbortSignal.timeout(20000) });
+  if (res.status === 401) throw new Error('Invalid API key');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+}

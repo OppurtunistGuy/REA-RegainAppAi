@@ -6,8 +6,7 @@ Compares trains, flights and buses between two places in India, and favours tick
 cd travel
 npm install
 npm run demo          # try everything with invented prices, no keys needed
-cp .env.example .env  # add your keys
-npm start             # http://127.0.0.1:4000
+npm start             # http://127.0.0.1:4000, then press Keys to add yours
 npm test
 ```
 
@@ -36,6 +35,9 @@ comparison uses 1 more. Repeat searches are cached for a few minutes. Lower the 
 
 RailKit's SDK is published obfuscated, so its version is pinned and it runs in a separate process with no access to
 your files or environment (`src/providers/railkit.js`). Review any upgrade.
+
+Keys are entered in masked boxes, checked, and saved to `.env` on this computer. They can only be set from the computer
+running the app, and the page can never read them back.
 
 ## Limits
 

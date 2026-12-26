@@ -214,9 +214,31 @@ function drawShortlist() {
 $('open-list').addEventListener('click', () => { drawShortlist(); $('shortlist').showModal(); });
 $('close-list').addEventListener('click', () => $('shortlist').close());
 
+/* ---------- keys ---------- */
+const showSaved = (s) => { $('has-rail').textContent = s.train ? '✓ saved' : ''; $('has-air').textContent = s.flight ? '✓ saved' : ''; };
+$('open-keys').addEventListener('click', () => $('keys').showModal());
+$('close-keys').addEventListener('click', () => $('keys').close());
+$('show-keys').addEventListener('change', (e) => { for (const k of ['rail', 'air']) $(`key-${k}`).type = e.target.checked ? 'text' : 'password'; });
+$('keys-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const button = e.target.querySelector('.primary');
+  const SAID = { ok: 'Works. Saved.', refused: 'Not accepted, so not saved. Copy it again from the website.', unchecked: 'Saved, but it could not be checked just now. Try a search.' };
+  $('keys-error').textContent = ''; for (const k of ['rail', 'air']) $(`said-${k}`).textContent = '';
+  button.disabled = true; button.textContent = 'Checking…';
+  try {
+    const res = await fetch('/api/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rail: $('key-rail').value, air: $('key-air').value }) });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error);
+    for (const [k, state] of Object.entries(body)) { $(`said-${k}`).textContent = SAID[state]; if (state !== 'refused') $(`key-${k}`).value = ''; }
+    showSaved(await get('/api/status'));
+  } catch (err) { $('keys-error').textContent = err.message; }
+  button.disabled = false; button.textContent = 'Check and save';
+});
+
 /* ---------- start ---------- */
 draw();
 get('/api/status').then((s) => {
+  showSaved(s);
   $('demo').hidden = !s.demo;
   const plus = (n) => new Date(Date.parse(s.today) + n * 86400000).toISOString().slice(0, 10);
   $('date').min = s.today; $('date').max = plus(330); $('date').value ||= plus(7);
